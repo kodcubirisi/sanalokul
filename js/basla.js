@@ -4,7 +4,7 @@ kat2Cekim(); mudurCekim(); ogretmenlerCekim(); tanitimCekim(); uzunCekim(); admi
 $('#bolumler').addEventListener('click', o => o.target.dataset.b && o.target.dataset.b !== bolum && bolumAc(o.target.dataset.b));
 $('#ortam').checked = ortam.acik; zilYaz();
 boyutla(); gecisI.acik = true; git(ACI.genel); Object.assign(durum, kopya(hedef)); bolumAc(admin.ilk());
-gazete.basla(duyuru.basla()); ozelAna.yukle();
+gazete.basla(duyuru.basla()); ozelAna.yukle(); ory.yukle();
 setTimeout(() => $('#ipucu').classList.add('git'), 7000);
 /* Sayfa yenilenirse aynı bölümden devam (tasarım, kod, klipler ve plan zaten tarayıcıda saklanır) */
 { const hot = window.claude?.hot; hot?.snapshot?.(() => ({ bolum, hedef, zaman:S.zaman }));
