@@ -1,0 +1,5 @@
+Piper Türkçe erkek sesi: tr_TR-fahrettin-medium
+Kaynak: https://huggingface.co/rhasspy/piper-voices (MIT)
+Veri kümesi: https://github.com/NabuCasa/voice-datasets (CC0)
+Ağırlıkların bir bölümü küçültmek için 8 ve 16 bite çevrildi.
+Ses yapaydır.
