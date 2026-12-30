@@ -55,8 +55,8 @@ function pipYer() {
   const pw = canli ? Math.min(300, W * .42) : w > h ? w * .3 : w * .5, ph = pw * 9 / 16; return { x:x + w - pw - (canli ? 12 : w * .04), y:canli ? (document.body.classList.contains('tam') && !document.body.classList.contains('arac') ? 118 : 66) : y + h * .055, w:pw, h:ph, H };
 }
 function sahneCiz() {
-  const d = S.drone; if (!d || (S.mod !== 'normal' && S.mod !== 'ic')) { if (S.gezgin && S.mod === 'normal') { kapiPl.visible = !!kapiPl.userData.hazir; kapiResmi(...kamera.position); } isikKoy(); cizer.render(sahne, kamera); sonIs.yap(kamera); return; }
-  const im = S.mod === 'ic'; droneG.visible = d.bak !== 'kam'; if (im) kapiPl.visible = false; else kapiResmi(...kamera.position); isikKoy(); cizer.render(sahne, kamera); sonIs.yap(kamera); if (!d.pip || d.bak === 'kam') return;
+  const d = S.drone; if (!d || (S.mod !== 'normal' && S.mod !== 'ic')) { if (S.gezgin && S.mod === 'normal') { kapiPl.visible = !!kapiPl.userData.hazir; kapiResmi(...kamera.position); } isikKoy(); if (!hazirlik.once()) return; cizer.render(sahne, kamera); hazirlik.sonra(); sonIs.yap(kamera); return; }
+  const im = S.mod === 'ic'; droneG.visible = d.bak !== 'kam'; if (im) kapiPl.visible = false; else kapiResmi(...kamera.position); isikKoy(); if (!hazirlik.once()) return; cizer.render(sahne, kamera); hazirlik.sonra(); sonIs.yap(kamera); if (!d.pip || d.bak === 'kam') return;
   const p = pipYer(), k = Math.max(2, p.w * .008), alt = p.H - p.y - p.h, { dx, dy, dz, da, dg } = sayi, D = ictemi(dx, dy, dz), eskiK = koniG.visible, eskiR = rotaCizgi.visible, eskiI = rotaIsaret.visible, c = new THREE.Color();
   pipKam.position.set(dx, dy - .06, dz); pipKam.rotation.set(dg * R, da * R, 0, 'YXZ'); pipKam.updateMatrixWorld(); kubbe.position.copy(pipKam.position); yildiz.position.copy(pipKam.position);
   droneG.visible = koniG.visible = rotaCizgi.visible = rotaIsaret.visible = false; if (!D) kapiResmi(dx, dy - .06, dz); if (D || im) mekanGorun(D); if (D) icIsikYeri(dx, dy, dz);
@@ -72,7 +72,7 @@ function kapiResmi(x, y, z) {
   if (kapiPl.userData.hazir && !mesgul && !oynatim && !kayit) { const u = kapiPl.userData, t = performance.now(), ayni = Math.hypot(x - u.x, y - u.y, z - u.z) < .01; u.sira = (u.sira || 0) + 1; if (ayni ? t - u.t < 125 : GK.k < 2 && uzak > 5 && u.sira % 2) return; }
   Object.assign(kapiPl.userData, { x, y, z, t:performance.now() });
   icMekanKur(); kapiHedef ??= new THREE.WebGLRenderTarget(640, 662, { colorSpace:THREE.LinearSRGBColorSpace, type:THREE.HalfFloatType }); const k = kapiKam; k.position.set(x, y, z); k.projectionMatrix.makePerspective(9.97 - .975 - x, 9.97 + .975 - x, ICY + 2.07 - y, ICY + .05 - y, d, d + 45); k.projectionMatrixInverse.copy(k.projectionMatrix).invert(); k.updateMatrixWorld();
-  const kn = koniG.visible, rt = rotaCizgi.visible, ri = rotaIsaret.visible; koniG.visible = rotaCizgi.visible = rotaIsaret.visible = false; mekanGorun(true); icIsikYeri(9.97, 3.36, 6); cizer.setRenderTarget(kapiHedef); cizer.clear(); cizer.render(sahne, k); cizer.setRenderTarget(null); koniG.visible = kn; rotaCizgi.visible = rt; rotaIsaret.visible = ri; kapiPl.userData.hazir = true; if (!kapiPl.material.map) { kapiPl.material.map = kapiHedef.texture; kapiPl.material.needsUpdate = true; } mekanGorun(false);
+  const kn = koniG.visible, rt = rotaCizgi.visible, ri = rotaIsaret.visible; koniG.visible = rotaCizgi.visible = rotaIsaret.visible = false; mekanGorun(true); icIsikYeri(9.97, 3.36, 6); cizer.setRenderTarget(kapiHedef); const tamam = hazirlik.once(true); if (tamam) { cizer.clear(); cizer.render(sahne, k); hazirlik.sonra(); } cizer.setRenderTarget(null); koniG.visible = kn; rotaCizgi.visible = rt; rotaIsaret.visible = ri; if (!tamam) { mekanGorun(false); return; } kapiPl.userData.hazir = true; if (!kapiPl.material.map) { kapiPl.material.map = kapiHedef.texture; kapiPl.material.needsUpdate = true; } mekanGorun(false);
 }
 /* Videoda drone ekranı yazıları */
 function droneYazi(c, W, H) {
