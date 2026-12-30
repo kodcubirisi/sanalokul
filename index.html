@@ -21,6 +21,7 @@
     <canvas id="sahne" tabindex="0" aria-label="Okulun 3 boyutlu modeli. Ok tuşlarıyla döndürün, artı ve eksiyle yakınlaştırın."></canvas>
     <div id="kadraj" hidden><canvas id="ust"></canvas></div>
     <div id="etiketler"></div>
+    <div id="hazir" class="ortu" role="status"><b>Okul hazırlanıyor</b><span><i></i></span></div>
     <p id="yonerge" role="status" hidden></p>
     <button id="kayitBtn" aria-pressed="false"><i></i><span>Klip çek</span></button>
     <button id="zilBtn">Teneffüs zili</button>
@@ -35,7 +36,7 @@
       <div><p class="baslik">Tema</p><div id="temalar"></div></div>
       <fieldset id="zaman"><legend>Günün saati</legend><button data-z="gunduz">Gündüz</button><button data-z="aksam">Akşam</button><button data-z="gece">Gece</button></fieldset>
       <fieldset id="kalite"><legend>Görüntü kalitesi</legend><button data-k="oto">Oto</button><button data-k="hiz">En hızlı</button><button data-k="0">Düşük</button><button data-k="1">Orta</button><button data-k="2">Yüksek</button></fieldset>
-      <p class="kucuk" id="kaliteD"></p>
+      <p class="kucuk" id="kaliteD"></p><p class="kucuk" id="kartD"></p>
       <label class="kontrol"><input type="checkbox" id="alanDer"> Filmde arka plan hafif bulanık olsun (Yüksek kalitede)</label>
       <fieldset id="hava"><legend>Hava</legend><button data-h="acik">Açık</button><button data-h="yagmur">Yağmur</button><button data-h="firtina">Fırtına</button><button data-h="kar">Kar yağıyor</button><button data-h="karli">Karlı, güneşli</button><button data-h="sonbahar">Sonbahar</button><button data-h="sis">Sabah sisi</button><button data-h="oto" class="tum">Kendiliğinden değişsin</button></fieldset>
       <fieldset id="ruzgar"></fieldset>
@@ -176,6 +177,7 @@
 <script src="js/admin.js"></script>
 <script src="js/isik.js"></script>
 <script src="js/ayarlar.js"></script>
+<script src="js/hazirlik.js"></script>
 <script src="js/basla.js"></script>
 </body>
 </html>

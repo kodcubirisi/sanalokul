@@ -52,6 +52,8 @@ Siteyi açan herkes yalnız işaretli başlıkları görür. **Admin girişi** i
 5. **Sergi ve slaytlar:** Etkinlik bölümünde **sergi-veri.js olarak kaydet** ile inen dosyayı `js/sergi-veri.js` yerine yükleyin. Öğrenci adları herkese açık olur; velinin izni yoksa yalnız adını ya da baş harflerini yazın.
 
 ## Görüntü kalitesi
+Açılışta ve yeni bir yere girince yüzeyler parça parça hazırlanır (`hazirlik.js`); sayfa bu sırada donmaz.
+
 Ayarlar bölümündeki **Görüntü kalitesi** Oto, En hızlı, Düşük, Orta ve Yüksek seçeneklerini içerir. Oto seçeneği cihaza göre başlar, zayıf ekran kartını kendisi tanır, görüntü ağırlaşırsa bir basamak iner. **En hızlı** eski bilgisayarlar içindir: görüntü biraz yumuşar, kenar yumuşatma kapanır. Akıllı tahta ve eski telefonlarda **Düşük**, film çekerken **Yüksek** önerilir.
 
 ## Dosyalar
