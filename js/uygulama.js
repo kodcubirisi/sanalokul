@@ -2,13 +2,14 @@
 const $ = s => document.querySelector(s), tuval = $('#sahne'), alan = $('#alan');
 const kac = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
 /* ekran kartının adından gücü: 0 zayıf, 1 orta, 2 güçlü */
-const kartGucu = (() => {
+let kartAdi = ''; const kartGucu = (() => {
   let a = ''; try { const c = document.createElement('canvas'), g = c.getContext('webgl'), e = g.getExtension('WEBGL_debug_renderer_info'); a = String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)); g.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* ad gizli */ }
+  kartAdi = a;
   if (/swiftshader|llvmpipe|softpipe|basic render|software/i.test(a)) return 0; if (/intel/i.test(a) && !/\barc\b/i.test(a)) return /iris|xe\b|uhd|hd graphics [5-9]\d\d/i.test(a) ? 1 : 0; if (/mali|powervr|videocore|adreno \(tm\) [2-5]/i.test(a)) return 0; if (/radeon\(tm\) graphics|vega \d+ /i.test(a)) return 1; return 2;
 })();
 /* Kenar yumuşatma yalnız sayfa açılırken seçilebilir: zayıf cihazda, "En hızlı" ve "Düşük"te kapalıdır */
-const hafifMi = () => { const k = depo.al('kalite', 'oto'); return k === 'hiz' || String(k) === '0' || k === 'oto' && (depo.al('kaliteOto2', null)?.[0] ?? kartGucu) === 0; }, HAFIF = hafifMi();
-const cizer = new THREE.WebGLRenderer({ canvas:tuval, antialias:!HAFIF, powerPreference:'high-performance' });
+const hafifMi = () => { const k = depo.al('kalite', 'oto'); return k === 'hiz' || String(k) === '0' || k === 'oto' && (depo.al('kaliteOto2', null)?.[0] ?? (kartGucu > 1 ? 1 : 0)) === 0; }, HAFIF = hafifMi();
+const cizer = new THREE.WebGLRenderer({ canvas:tuval, antialias:!HAFIF, powerPreference:'high-performance' }); cizer.debug.checkShaderErrors = false;
 /* Çizim sırası: önce yakındakiler, sonra arkada kalanlar, en son gökyüzü. Öndekinin kapattığı yer boşuna boyanmaz; görüntü değişmez. */
 const siraNo = o => { const m = o.material; if (o === kubbe) return 8; if (m && !Array.isArray(m) && (!m.depthWrite || !m.depthTest)) return 9; let p = o; while (p.parent && p.parent !== sahne) p = p.parent; if (typeof icG === 'object' && p === icG) return 0; return [5, 6, 8].includes(m?.userData?.tur) ? 3 : 1; };
 let siraKare = 0; setInterval(() => { siraKare++; }, 4000); const siraAl = o => { const q = o.sira_; if (q && q[0] === siraKare) return q[1]; const n = siraNo(o); o.sira_ = [siraKare, n]; return n; };
@@ -252,7 +253,11 @@ let mesajSaat; function mesaj(y, dugme, is) {
 
 let son = performance.now();
 function kare(t) {
-  if (mesgul || t - son < 9.5 && t >= son || document.body.classList.contains('gazetede') && t - son < 250) return; const dt = Math.min(.05, Math.max(0, (t - son) / 1000)); son = t;
+  if (mesgul || t - son < Math.max(9.5, Math.min(400, kareMs > 45 && !hazirlik.bas ? kareMs * 1.35 : 0)) && t >= son || document.body.classList.contains('gazetede') && t - son < 250) return; const dt = Math.min(.05, Math.max(0, (t - son) / 1000)); son = t;
+  const isT = performance.now(); hazirlik.etkin = true; try { kareIs(dt, t); } finally { hazirlik.etkin = false; kareMs = performance.now() - isT; }
+}
+let kareMs = 0;   // ağır cihazda kareler arasında tarayıcıya soluk payı bırakılır
+function kareIs(dt, t) {
   if (oynatim) return BOLUMLER.film.oynatKare();
   {
     basili.forEach(k => isYap(k, dt));
