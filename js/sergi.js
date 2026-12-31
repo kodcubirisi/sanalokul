@@ -20,7 +20,9 @@ async function gorselSil(id) { gorseller.m.delete(id); try { const d = await ses
 /* eserin altındaki isim kartı */
 const eserEtiket = (ad, sinif, baslik) => cizim(560, 176, (c, W, H) => { c.fillStyle = '#fffdf6'; c.fillRect(0, 0, W, H); c.strokeStyle = '#7a4a28'; c.lineWidth = 6; c.strokeRect(3, 3, W - 6, H - 6); c.fillStyle = '#17231c'; c.textAlign = 'center'; c.textBaseline = 'middle'; const u = [ad || baslik, [sinif, ad ? baslik : ''].filter(Boolean).join(' · ')].filter(Boolean); c.font = '800 66px Figtree,Arial,sans-serif'; c.fillText(u[0], W / 2, u[1] ? 58 : H / 2, W - 36); if (u[1]) { c.font = '700 52px Figtree,Arial,sans-serif'; c.fillText(u[1], W / 2, 126, W - 36); } });
 
-const sergi = { l:depo.al('sergi', null) || SERGI_VERI?.eserler || [], g:null, hedef:[], no:0,
+/* sergi-veri.js yalnız sitede bulunur, zip'te yoktur */
+const SERGI_V = typeof SERGI_VERI === 'undefined' ? null : SERGI_VERI;
+const sergi = { l:depo.al('sergi', null) || SERGI_V?.eserler || [], g:null, hedef:[], no:0,
   /* dosyadan gelen sergi ilk değişiklikte bu cihaza kopyalanır */
   async sakla() { for (const q of this.l) if (q.r) { await sesKoy('g-' + q.id, q.r); delete q.r; } depo.koy('sergi', this.l); depo.koy('etkinlikT', Date.now()); if (this.tasindi && !dijital.yerel) dijital.sakla(); },
   bosYer() { return SERGI_YER.findIndex((_, i) => !this.l.some(q => q.yer === i)); },

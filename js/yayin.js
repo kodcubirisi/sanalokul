@@ -21,11 +21,13 @@ const yayin = { anahtar:'', siteT:{}, l:[],
     sergi:{ ad:'Dijital Sergi', dosya:'dijital-veri.js', yerel:() => Array.isArray(depo.al('dijital', null)) ? depo.al('dijitalT', 0) || 1 : 0, uret:async () => { await dijital.yukle(); const [b, buyuk, t] = await dijital.hazirla(9e6); return [b, t, buyuk]; }, bitti:t => { dijital.t = t; depo.koy('dijitalT', t); } },
     parkur:{ ad:'Oryantiring parkurları', dosya:'oryantiring-veri.js', yerel:() => depo.al('oryPark', null)?.t || 0, uret:async () => { await ory.yukle(); return ory.hazirla(); }, bitti:t => ory.gonderildi(t), not:() => `Etkin parkur: ${ory.no(ory.aktif().id)}. ${ory.aktif().ad}` },
     etkinlik:{ ad:'Öğrenci sergisi ve salon slaytları', dosya:'sergi-veri.js', izin:true, yerel:() => depo.al('sergi', null)?.length || depo.al('slaytlar', null)?.length ? depo.al('etkinlikT', 1) : depo.al('etkinlikT', 0), uret:async () => { const t = Math.max(Date.now(), depo.al('etkinlikT', 0) + 1); return [await BOLUMLER.etkinlik.dosya(t), t]; }, bitti:t => depo.koy('etkinlikT', t), not:() => 'Resimler ve öğrenci adları internette görünür. Veli izni olmayanları gönderme.' },
-    basliklar:{ ad:'Herkese açık başlıklar', dosya:'basliklar.js', yerel:() => depo.al('basliklar', null) && admin.acik.join() !== BASLIK_ACIK.filter(k => BASLIK_SIRA.includes(k)).join() ? depo.al('basliklarT', 1) : 0, uret:async () => { const t = Math.max(Date.now(), depo.al('basliklarT', 0) + 1); return [admin.dosya(t), t]; }, bitti:t => depo.koy('basliklarT', t) } },
+    basliklar:{ ad:'Herkese açık başlıklar', dosya:'basliklar.js', yerel:() => depo.al('basliklar', null) && admin.acik.join() !== BASLIK_A.filter(k => BASLIK_SIRA.includes(k)).join() ? depo.al('basliklarT', 1) : 0, uret:async () => { const t = Math.max(Date.now(), depo.al('basliklarT', 0) + 1); return [admin.dosya(t), t]; }, bitti:t => depo.koy('basliklarT', t) } },
   /* sitedeki dosyanın zamanı; dosya yoksa 0 */
   async siteZaman(k) { const c = await fetch(`js/${this.TUR[k].dosya}?z=${Date.now()}`, { cache:'no-store' }); if (c.status === 404) return 0; if (!c.ok) throw Error('okunamadı'); const s = await c.text(), m = [...s.matchAll(/(?:"t":|BASLIK_T = )(\d{12,})/g)].map(q => +q[1]); return Math.max(0, ...m); },
   /* bu cihazda olup sitede olmayanları bulur */
-  async tara(yeniden) { if (!this.tahmin()) return this.l = []; for (const k in this.TUR) if (this.TUR[k].yerel() && (yeniden || this.siteT[k] == null)) try { this.siteT[k] = Math.max(this.siteT[k] || 0, this.yeniGiden(k), await this.siteZaman(k)); } catch { /* bağlantı yok: sonra yeniden bakılır */ } return this.bek(); },
+  async tara(yeniden) { if (!this.tahmin()) return this.l = []; await Promise.all(Object.keys(this.TUR).filter(k => this.TUR[k].yerel() && (yeniden || this.siteT[k] == null)).map(async k => { try { const s = await this.siteZaman(k); this.siteT[k] = Math.max(this.yeniGiden(k), s); } catch { /* bağlantı yok: sonra yeniden bakılır */ } })); return this.bek(); },
+  /* bu cihazda yeni değişmiş, sitedeki hâline daha bakılmamış bir şey var mı? */
+  bakilmamis() { return !!this.tahmin() && Object.keys(this.TUR).some(k => this.siteT[k] == null && this.TUR[k].yerel()); },
   /* az önce gönderilen: site yenilenene kadar (en çok 10 dk) gönderilmemiş sayılmaz */
   yeniGiden(k) { const g = depo.al('yayinG', null)?.[k]; return Array.isArray(g) && Date.now() - g[1] < 6e5 ? g[0] : 0; },
   gitti(k, t) { depo.koy('yayinG', { ...depo.al('yayinG', null), [k]:[t, Date.now()] }); },
@@ -36,7 +38,7 @@ const yayin = { anahtar:'', siteT:{}, l:[],
   async bak(yeniden) { await this.tara(yeniden); this.serit(); },
 
   async gonder(depo, klasor, durum, l) {
-    durum('Depo kontrol ediliyor…'); await this.ist(depo); const kok = klasor ? klasor + '/' : ''; let js = await this.liste(depo, kok + 'js'); if (!js?.has('dijital-veri.js')) throw Error(`Depoda ${kok}js/dijital-veri.js bulunamadı. Uygulama bir alt klasördeyse adını “Klasör” kutusuna yaz.`); const giden = [];
+    durum('Depo kontrol ediliyor…'); await this.ist(depo); const kok = klasor ? klasor + '/' : ''; let js = await this.liste(depo, kok + 'js'); if (!js?.has('yayin.js')) throw Error(`Depoda ${kok}js/yayin.js bulunamadı. Uygulama bir alt klasördeyse adını “Klasör” kutusuna yaz.`); const giden = [];
     for (const k of l) {
       const T = this.TUR[k]; durum(`${T.ad} hazırlanıyor…`); const [b, t, buyuk = []] = await T.uret(); if (buyuk.length) { const m = await this.liste(depo, kok + 'medya'); for (const [i, [v, ad]] of buyuk.entries()) { if (m?.has(ad)) continue; if (v.size > 95e6) throw Error(`${ad} çok büyük (${Math.round(v.size / 1e6)} MB). GitHub bir dosyada en çok 100 MB kabul eder.`); durum(`Video gönderiliyor: ${i + 1} / ${buyuk.length} (${Math.round(v.size / 1e6)} MB)`); await this.koy(depo, kok + 'medya', ad, v, m); } }
       durum(`${T.ad} gönderiliyor…`); await this.koy(depo, kok + 'js', T.dosya, b, js); giden.push([k, t]); T.bitti(t); this.siteT[k] = t; this.gitti(k, t); }
@@ -45,7 +47,9 @@ const yayin = { anahtar:'', siteT:{}, l:[],
   /* GitHub kabul etti; şimdi sitenin kendisi yenilendi mi? */
   async izle(giden, yaz) { const t0 = Date.now(); let kal = giden; while (kal.length && Date.now() - t0 < 6e5) { yaz(`GitHub’a kaydedildi. Sitenin yenilenmesi bekleniyor… (${Math.round((Date.now() - t0) / 1000)} sn)`); await new Promise(ok => setTimeout(ok, this.ARA)); const s = []; for (const [k, t] of kal) if ((await this.siteZaman(k).catch(() => 0)) < t) s.push([k, t]); kal = s; } return !kal.length; }, ARA:6000,
 
-  ac(ne = 'sergi') {
+  /* liste her açılışta sitedeki dosyalara yeniden bakılarak çıkarılır */
+  async ac(ne = 'sergi') { if (this.suruyor) return this.ciz(ne); await this.tara(true); this.ciz(ne); },
+  ciz(ne) {
     let d = $('#yayinD'); if (!d) { d = document.createElement('dialog'); d.id = 'yayinD'; d.setAttribute('aria-label', 'Siteye gönder'); document.body.append(d); d.addEventListener('click', o => { if (!this.suruyor && (o.target === d || o.target.dataset?.kapat)) d.close(); }); d.addEventListener('cancel', o => { if (this.suruyor) o.preventDefault(); }); }
     const k = depo.al('yayin', null) || {}, h = this.tahmin(), gecerli = s => /^(github_pat_|gh[a-z]_)\w{20,}$/.test(s || ''), a = [this.anahtar, k.anahtar].find(gecerli) || ''; basili.clear(); const bek = this.bek(), hep = ne === 'hepsi', l = [...new Set([...(hep ? [] : [ne]), ...bek])];
     const satir = q => { const T = this.TUR[q], n = T.not?.() || ''; return `<label class="yySat"><input type="checkbox" value="${q}"${q === ne || hep && !T.izin ? ' checked' : ''}> <span>${T.ad}${n ? `<small>${kac(n)}</small>` : ''}</span></label>`; };
@@ -68,4 +72,4 @@ const yayin = { anahtar:'', siteT:{}, l:[],
     }; if (!d.open) d.showModal(); (a ? b : $('#yyAnahtar')).focus();
   } };
 /* gönderilmemiş değişiklikler: açılışta ve ana sayfaya dönünce yeniden bakılır */
-setTimeout(() => yayin.bak(), 3000); { let son = ''; setInterval(() => { if (document.hidden || !yayin.tahmin()) return; if (son !== bolum && bolum === 'gez') yayin.bak(); else if (bolum === 'gez') { const o = yayin.l.join(); if (yayin.bek().join() !== o) yayin.serit(); } yayin.serit(); son = bolum; }, 3000); }
+setTimeout(() => yayin.bak(), 3000); { let son = ''; setInterval(() => { if (document.hidden || !yayin.tahmin()) return; if (son !== bolum && bolum === 'gez') yayin.bak(); else if (bolum === 'gez' && yayin.bakilmamis()) yayin.bak(); else if (bolum === 'gez') { const o = yayin.l.join(); if (yayin.bek().join() !== o) yayin.serit(); } yayin.serit(); son = bolum; }, 3000); }

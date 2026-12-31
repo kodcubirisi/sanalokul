@@ -2,7 +2,7 @@
    Salonun durumu S.salon'dadır: n doluluk yüzdesi, kim konuşmacı, yer konuşmacının yeri, slayt perdedeki görüntü, alkis alkışın başladığı an (sayi.ct). Klipler bu yüzden aynısını yeniden çizer. */
 const SALON_DOLU = { n:90, kim:4, yer:'kursu', slayt:null, alkis:null }, KONUSAN = { 4:'Öğretmen (erkek)', 5:'Öğretmen (kadın)', 6:'Öğrenci (kız)', 7:'Öğrenci (erkek)' }, KYER = { kursu:['Kürsüde', 15.32, -2.85], on:['Sahnenin önünde', 13.3, 3.5] };
 
-const salonHal = { sl:depo.al('slaytlar', null) || SERGI_VERI?.slaytlar || [], perde:null, son:undefined, m:null,
+const salonHal = { sl:depo.al('slaytlar', null) || SERGI_V?.slaytlar || [], perde:null, son:undefined, m:null,
   KOLTUK:(() => { const l = []; for (let i = 0; i < 16; i++) if (!SALON_BOS.includes(i)) for (const q of SALON_SUTUN) { const x = SALON.CX - 7.475 + i * .955; l.push([x + .05, ICY + salonY(x, SALON.CZ) + .078, SALON.CZ - q, i]); } let t = 77; const r = () => (t = (t * 16807) % 2147483647) / 2147483647; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; })(),
   async sakla() { for (const q of this.sl) if (q.r) { await sesKoy('g-' + q.id, q.r); delete q.r; } depo.koy('slaytlar', this.sl); depo.koy('etkinlikT', Date.now()); },
   koy(p) { const s = p && { ...SALON_DOLU, ...S.salon, ...p }; degis({ salon:s }); depo.koy('salon', s && { ...s, alkis:null }); },
@@ -97,4 +97,4 @@ BOLUMLER.etkinlik = Object.assign(Object.create(BOLUMLER.ic), { ad:'Etkinlik', s
   async kaydet() { dosyaVer(await this.dosya(), 'sergi-veri.js'); } });
 $('#etkDosya').addEventListener('change', async o => { const l = [...o.target.files], E = BOLUMLER.etkinlik; o.target.value = ''; if (!l.length) return; mesaj('Resimler hazırlanıyor…'); if (E.nereye === 'slayt') await salonHal.ekle(l); else { const n = await sergi.ekle(l); if (n) mesaj(`${n} eser asıldı. Öğrencinin adını ve sınıfını yazın.`); } if (bolum === 'etkinlik') { E.ciz(); if (E.nereye === 'sergi' && sergi.l.length) E.eser(sergi.l.at(-1), true); } });
 addEventListener('keydown', o => { if ((o.key === 'PageDown' || o.key === 'PageUp') && S.salon && (bolum === 'etkinlik' || bolum === 'ic') && !/INPUT|TEXTAREA|SELECT/.test(o.target.tagName)) { o.preventDefault(); salonHal.gec(o.key === 'PageDown' ? 1 : -1); if (bolum === 'etkinlik' && BOLUMLER.etkinlik.sek === 'salon') BOLUMLER.etkinlik.salonCiz_(); } });
-if (depo.al('salon', undefined) === undefined && SERGI_VERI?.salon) degis({ salon:SERGI_VERI.salon });
+if (depo.al('salon', undefined) === undefined && SERGI_V?.salon) degis({ salon:SERGI_V.salon });
