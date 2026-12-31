@@ -1,5 +1,5 @@
 /* Admin panelinde yapılanları (sergi, duyuru, gazete, özel etkinlik, parkurlar, öğrenci sergisi, başlıklar) doğrudan siteye, yani GitHub deposuna gönderir.
-   Gönderilmeyen değişiklik yalnız yapıldığı cihazda durur; tara() bunları bulur, serit() ana sayfada hatırlatır. Gönderdikten sonra izle() sitenin gerçekten yenilendiğine bakar.
+   Gönderilmeyen değişiklik yalnız yapıldığı cihazda durur; tara() bunları bulur, serit() Admin düğmesine nokta koyar. Gönderdikten sonra izle() sitenin gerçekten yenilendiğine bakar.
    Depo sahibinin GitHub'dan aldığı erişim anahtarı gerekir. Anahtar hiçbir dosyaya yazılmaz; istenirse yalnız bu tarayıcıda saklanır. */
 const yayin = { anahtar:'', siteT:{}, l:[],
   /* siteadı.github.io/depo adresinden depo ve klasör bulunur */
@@ -25,18 +25,21 @@ const yayin = { anahtar:'', siteT:{}, l:[],
   /* sitedeki dosyanın zamanı; dosya yoksa 0 */
   async siteZaman(k) { const c = await fetch(`js/${this.TUR[k].dosya}?z=${Date.now()}`, { cache:'no-store' }); if (c.status === 404) return 0; if (!c.ok) throw Error('okunamadı'); const s = await c.text(), m = [...s.matchAll(/(?:"t":|BASLIK_T = )(\d{12,})/g)].map(q => +q[1]); return Math.max(0, ...m); },
   /* bu cihazda olup sitede olmayanları bulur */
-  async tara(yeniden) { if (!this.tahmin()) return this.l = []; for (const k in this.TUR) if (this.TUR[k].yerel() && (yeniden || this.siteT[k] == null)) try { this.siteT[k] = Math.max(this.siteT[k] || 0, await this.siteZaman(k)); } catch { /* bağlantı yok: sonra yeniden bakılır */ } return this.bek(); },
+  async tara(yeniden) { if (!this.tahmin()) return this.l = []; for (const k in this.TUR) if (this.TUR[k].yerel() && (yeniden || this.siteT[k] == null)) try { this.siteT[k] = Math.max(this.siteT[k] || 0, this.yeniGiden(k), await this.siteZaman(k)); } catch { /* bağlantı yok: sonra yeniden bakılır */ } return this.bek(); },
+  /* az önce gönderilen: site yenilenene kadar (en çok 10 dk) gönderilmemiş sayılmaz */
+  yeniGiden(k) { const g = depo.al('yayinG', null)?.[k]; return Array.isArray(g) && Date.now() - g[1] < 6e5 ? g[0] : 0; },
+  gitti(k, t) { depo.koy('yayinG', { ...depo.al('yayinG', null), [k]:[t, Date.now()] }); },
   bek() { this.l = this.tahmin() ? Object.keys(this.TUR).filter(k => { const y = this.TUR[k].yerel(); return y && y > (this.siteT[k] ?? Infinity); }) : []; return this.l; },
   adlar(l) { return l.map(k => this.TUR[k].ad).join(', '); },
-  /* ana sayfada, yalnız değişikliğin yapıldığı cihazda çıkan hatırlatma */
-  serit() { let e = $('#yayinS'); if (!this.l.length || this.gizle) { e?.remove(); return; } if (!e) { e = document.createElement('div'); e.id = 'yayinS'; e.setAttribute('role', 'status'); $('#alan').append(e); } e.innerHTML = `<p><b>Bunları şu an yalnız sen görüyorsun:</b> ${kac(this.adlar(this.l))}. Telefonda ve başka bilgisayarlarda görünmesi için siteye gönder.</p><div class="sira"><button class="ana">Siteye gönder</button><button>Şimdi değil</button></div>`; const [a, b] = e.querySelectorAll('button'); a.onclick = () => admin.girdi ? this.ac('hepsi') : admin.ac(null, () => this.ac('hepsi')); b.onclick = () => { this.gizle = true; this.serit(); }; },
+  /* açılışta pencere çıkmaz; yalnız admin girişi yapılmışken Admin düğmesinde küçük bir nokta görünür */
+  serit() { const e = $('#adminBtn'), v = !!(admin.girdi && this.l.length); if (e.classList.contains('bekler') === v) return; e.classList.toggle('bekler', v); e.title = v ? 'Siteye gönderilmemiş değişiklik var' : ''; },
   async bak(yeniden) { await this.tara(yeniden); this.serit(); },
 
   async gonder(depo, klasor, durum, l) {
     durum('Depo kontrol ediliyor…'); await this.ist(depo); const kok = klasor ? klasor + '/' : ''; let js = await this.liste(depo, kok + 'js'); if (!js?.has('dijital-veri.js')) throw Error(`Depoda ${kok}js/dijital-veri.js bulunamadı. Uygulama bir alt klasördeyse adını “Klasör” kutusuna yaz.`); const giden = [];
     for (const k of l) {
       const T = this.TUR[k]; durum(`${T.ad} hazırlanıyor…`); const [b, t, buyuk = []] = await T.uret(); if (buyuk.length) { const m = await this.liste(depo, kok + 'medya'); for (const [i, [v, ad]] of buyuk.entries()) { if (m?.has(ad)) continue; if (v.size > 95e6) throw Error(`${ad} çok büyük (${Math.round(v.size / 1e6)} MB). GitHub bir dosyada en çok 100 MB kabul eder.`); durum(`Video gönderiliyor: ${i + 1} / ${buyuk.length} (${Math.round(v.size / 1e6)} MB)`); await this.koy(depo, kok + 'medya', ad, v, m); } }
-      durum(`${T.ad} gönderiliyor…`); await this.koy(depo, kok + 'js', T.dosya, b, js); giden.push([k, t]); T.bitti(t); this.siteT[k] = t; }
+      durum(`${T.ad} gönderiliyor…`); await this.koy(depo, kok + 'js', T.dosya, b, js); giden.push([k, t]); T.bitti(t); this.siteT[k] = t; this.gitti(k, t); }
     return giden;
   },
   /* GitHub kabul etti; şimdi sitenin kendisi yenilendi mi? */
@@ -65,4 +68,4 @@ const yayin = { anahtar:'', siteT:{}, l:[],
     }; if (!d.open) d.showModal(); (a ? b : $('#yyAnahtar')).focus();
   } };
 /* gönderilmemiş değişiklikler: açılışta ve ana sayfaya dönünce yeniden bakılır */
-setTimeout(() => yayin.bak(), 3000); { let son = ''; setInterval(() => { if (document.hidden || !yayin.tahmin()) return; if (son !== bolum && bolum === 'gez') yayin.bak(); else if (bolum === 'gez') { const o = yayin.l.join(); if (yayin.bek().join() !== o) yayin.serit(); } son = bolum; }, 3000); }
+setTimeout(() => yayin.bak(), 3000); { let son = ''; setInterval(() => { if (document.hidden || !yayin.tahmin()) return; if (son !== bolum && bolum === 'gez') yayin.bak(); else if (bolum === 'gez') { const o = yayin.l.join(); if (yayin.bek().join() !== o) yayin.serit(); } yayin.serit(); son = bolum; }, 3000); }
