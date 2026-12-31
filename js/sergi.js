@@ -22,7 +22,7 @@ const eserEtiket = (ad, sinif, baslik) => cizim(560, 176, (c, W, H) => { c.fillS
 
 const sergi = { l:depo.al('sergi', null) || SERGI_VERI?.eserler || [], g:null, hedef:[], no:0,
   /* dosyadan gelen sergi ilk değişiklikte bu cihaza kopyalanır */
-  async sakla() { for (const q of this.l) if (q.r) { await sesKoy('g-' + q.id, q.r); delete q.r; } depo.koy('sergi', this.l); if (this.tasindi && !dijital.yerel) dijital.sakla(); },
+  async sakla() { for (const q of this.l) if (q.r) { await sesKoy('g-' + q.id, q.r); delete q.r; } depo.koy('sergi', this.l); depo.koy('etkinlikT', Date.now()); if (this.tasindi && !dijital.yerel) dijital.sakla(); },
   bosYer() { return SERGI_YER.findIndex((_, i) => !this.l.some(q => q.yer === i)); },
   /* eski şövale resimlerini Dijital Sergi'ye verir: [sıra, eser] */
   sovaleler() { const l = this.l.filter(q => q.yer >= SOVALE0); if (l.length) { this.l = this.l.filter(q => !l.includes(q)); this.tasindi = true; } return l.map(q => [q.yer - SOVALE0, q]); },
